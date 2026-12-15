@@ -1,0 +1,76 @@
+import java.util.*;
+
+// Custom Exception
+class InsufficientBalanceException extends Exception {
+    public InsufficientBalanceException(String message) {
+        super(message);
+    }
+}
+
+// Model Class
+class Account {
+    private String accountNumber;
+    private String holderName;
+    private double balance;
+    private List<String> transactionHistory;
+
+    public Account(String accountNumber, String holderName, double initialDeposit) {
+        this.accountNumber = accountNumber;
+        this.holderName = holderName;
+        this.balance = initialDeposit;
+        this.transactionHistory = new ArrayList<>();
+        this.transactionHistory.add("Initial Deposit: +$" + initialDeposit);
+    }
+
+    public void deposit(double amount) {
+        if (amount > 0) {
+            balance += amount;
+            transactionHistory.add("Deposited: +$" + amount);
+        }
+    }
+
+    public void withdraw(double amount) throws InsufficientBalanceException {
+        if (amount > balance) {
+            throw new InsufficientBalanceException("Insufficient funds for withdrawal of $" + amount);
+        }
+        balance -= amount;
+        transactionHistory.add("Withdrawn: -$" + amount);
+    }
+
+    public double getBalance() { return balance; }
+    public String getHolderName() { return holderName; }
+    public List<String> getTransactionHistory() { return transactionHistory; }
+}
+
+// Main Service Class
+public class BankingSystem {
+    private Map<String, Account> accounts = new HashMap<>();
+
+    public void createAccount(String accNo, String name, double deposit) {
+        accounts.put(accNo, new Account(accNo, name, deposit));
+    }
+
+    public void transfer(String fromAcc, String toAcc, double amount) throws InsufficientBalanceException {
+        Account sender = accounts.get(fromAcc);
+        Account receiver = accounts.get(toAcc);
+        if (sender != null && receiver != null) {
+            sender.withdraw(amount);
+            receiver.deposit(amount);
+            System.out.println("Transferred $" + amount + " from " + sender.getHolderName() + " to " + receiver.getHolderName());
+        }
+    }
+
+    public static void main(String[] args) {
+        BankingSystem bank = new BankingSystem();
+        bank.createAccount("101", "Alice", 1000.0);
+        bank.createAccount("102", "Bob", 500.0);
+
+        try {
+            bank.transfer("101", "102", 250.0);
+            System.out.println("Alice Balance: $" + bank.accounts.get("101").getBalance());
+            System.out.println("Bob Balance: $" + bank.accounts.get("102").getBalance());
+        } catch (InsufficientBalanceException e) {
+            System.out.println("Transaction Failed: " + e.getMessage());
+        }
+    }
+}
